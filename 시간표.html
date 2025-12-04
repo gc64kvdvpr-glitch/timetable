@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>1-5 시간표</title>
+    <style>
+        /* 노션과 잘 어울리는 심플 디자인 */
+        body { margin: 0; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background-color: #ffffff; color: #37352f; }
+        h3 { margin: 0 0 15px 0; font-size: 16px; color: #2e81f5; /* 파란색 포인트 */ font-weight: 600; }
+        
+        /* 시간표 리스트 스타일 */
+        .timetable-list { list-style: none; padding: 0; margin: 0; border-top: 2px solid #f0f0f0; }
+        .timetable-item { 
+            display: flex; 
+            padding: 10px 0; 
+            border-bottom: 1px solid #f0f0f0; 
+            align-items: center; 
+        }
+        .period { 
+            width: 40px; 
+            font-weight: bold; 
+            color: #888; 
+            font-size: 14px; 
+        }
+        .subject { 
+            font-size: 15px; 
+            font-weight: 500; 
+        }
+        .info { font-size: 12px; color: #888; }
+        .error { color: #e03e3e; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <h3>📅 <span id="date-display">오늘</span>의 시간표</h3>
+        
+        <ul id="timetable-box" class="timetable-list">
+            <li class="info">시간표를 불러오는 중...</li>
+        </ul>
+    </div>
+
+    <script>
+        // ▼▼▼ 인증키를 입력하세요 ▼▼▼
+        const API_KEY = 'eddddf6d86cc4953a00248d7496c0c8a'; 
+        // ▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲▲
+
+        const EDU_CODE = 'J10'; // 경기도교육청
+        const SCHOOL_CODE = '7531167'; // 선생님이 알려주신 학교 코드
+        const GRADE = '1';  // 1학년
+        const CLASS_NM = '5'; // 5반
+
+        // 날짜 계산 (YYYYMMDD)
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = ('0' + (now.getMonth() + 1)).slice(-2);
+        const day = ('0' + now.getDate()).slice(-2);
+        const dateStr = `${year}${month}${day}`;
+        const dayOfWeek = now.getDay(); // 0(일) ~ 6(토)
+
+        // 화면 날짜 표시
+        const days = ['일', '월', '화', '수', '목', '금', '토'];
+        document.getElementById('date-display').innerText = `${now.getMonth() + 1}월 ${now.getDate()}일(${days[dayOfWeek]})`;
+
+        // 학기 자동 계산 (대략적인 기준)
+        // 2월~7월: 1학기, 8월~1월: 2학기
+        const semester = (now.getMonth() + 1) >= 2 && (now.getMonth() + 1) <= 7 ? '1' : '2';
+
+        // API URL 생성 (고등학교 시간표: hisTimetable)
+        const url = `https://open.neis.go.kr/hub/hisTimetable?Type=json&KEY=${API_KEY}&ATPT_OFCDC_SC_CODE=${EDU_CODE}&SD_SCHUL_CODE=${SCHOOL_CODE}&AY=${year}&SEM=${semester}&ALL_TI_YMD=${dateStr}&GRADE=${GRADE}&CLASS_NM=${CLASS_NM}`;
+
+        fetch(url)
+            .then(res => res.json())
+            .then(data => {
+                const box = document.getElementById('timetable-box');
+                
+                // 1. 에러 체크
+                if (data.RESULT && data.RESULT.CODE !== 'INFO-000') {
+                    if (data.RESULT.CODE === 'INFO-200') {
+                        box.innerHTML = '<li class="info">오늘은 수업이 없습니다. (주말/공휴일)</li>';
+                    } else {
+                        box.innerHTML = `<li class="error">오류: ${data.RESULT.MESSAGE}</li>`;
+                    }
+                    return;
+                }
+
+                // 2. 데이터 표시
+                if (data.hisTimetable) {
+                    const timetable = data.hisTimetable[1].row;
+                    
+                    // 기존 내용 지우기
+                    box.innerHTML = '';
+
+                    // 교시별로 정렬하여 표시
+                    timetable.forEach(item => {
+                        const li = document.createElement('li');
+                        li.className = 'timetable-item';
+                        li.innerHTML = `
+                            <span class="period">${item.PERIO}교시</span>
+                            <span class="subject">${item.ITRT_CNTNT}</span>
+                        `;
+                        box.appendChild(li);
+                    });
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                document.getElementById('timetable-box').innerHTML = '<li class="error">정보를 가져올 수 없습니다.</li>';
+            });
+    </script>
+</body>
+</html>
