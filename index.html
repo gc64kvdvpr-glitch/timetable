@@ -64,7 +64,7 @@
 
         // 학기 자동 계산 (대략적인 기준)
         // 2월~7월: 1학기, 8월~1월: 2학기
-        const semester = (now.getMonth() + 1) >= 2 && (now.getMonth() + 1) <= 7 ? '1' : '2';
+        const semester = (now.getMonth() + 1) >= 8 && (now.getMonth() + 1) <= 1 ? '1' : '2';
 
         // API URL 생성 (고등학교 시간표: hisTimetable)
         const url = `https://open.neis.go.kr/hub/hisTimetable?Type=json&KEY=${API_KEY}&ATPT_OFCDC_SC_CODE=${EDU_CODE}&SD_SCHUL_CODE=${SCHOOL_CODE}&AY=${year}&SEM=${semester}&ALL_TI_YMD=${dateStr}&GRADE=${GRADE}&CLASS_NM=${CLASS_NM}`;
